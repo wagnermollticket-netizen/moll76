@@ -330,7 +330,7 @@
       l.appendChild(i); l.appendChild(t); wrap.appendChild(l); });
     $('paynote').textContent= payMethod==='振込' ? (D.transferNote||'') : '';
     $('paytext').textContent= (payMethod==='振込'
-      ? (D.transferDueLabel||D.transferDue+'まで')+'に、ご予約者と同じお名前の名義でお振込みください。入金を確認後に届く「入金確認メール」を、当日受付でご提示ください。'
+      ? (D.transferDueLabel||D.transferDue+'まで')+'に、ご予約者と同じお名前の名義でお振込みください。入金確認後に「入金確認メール」をお送りします（確認に数日かかることがあります）。当日はそのメールを受付でご提示ください。'
       : D.payment)+(D.cancelPolicy?' '+D.cancelPolicy:'')+'（この内容を確認しました）';
   }
   function memberValue(){ return CP.members.length? $('member').value : $('member-text').value.trim(); }
