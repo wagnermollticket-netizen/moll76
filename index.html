@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第76回定期演奏会 座席予約｜ワグネル女声合唱団</title>
+<style>
+  :root{
+    --ink:#1d2433; --sub:#5b6475; --line:#d9dde5; --bg:#f6f4ef; --card:#fff;
+    --navy:#1f2b4a; --accent:#c2412d; --accent-ink:#fff;
+    --free:#ffffff; --free-line:#8a94a8; --taken:#d5d8de; --sel:#c2412d;
+    --s:24px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+    -webkit-text-size-adjust:100%}
+  header{background:var(--navy);color:#fff;padding:20px 16px 18px}
+  header .kicker{font-size:12px;letter-spacing:.12em;opacity:.75}
+  header h1{margin:6px 0 8px;font-size:20px;line-height:1.4;font-weight:700}
+  header .meta{font-size:13px;opacity:.9;line-height:1.7}
+  main{max-width:1000px;margin:0 auto;padding:12px 12px 120px}
+  .notice{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;margin:4px 0 12px;white-space:pre-wrap}
+  .notice.err{background:#fdecea;border-color:#f3b3ab}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .howto{font-size:13px;color:var(--sub);line-height:1.6;margin:0 0 10px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);align-items:center;margin-bottom:8px}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+  .lg-free{background:var(--free);border:1.5px solid var(--free-line)}
+  .lg-sel{background:var(--sel)}
+  .lg-taken{background:var(--taken)}
+  .tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+  .count{font-size:12px;color:var(--sub)}
+  .zoom button{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:30px;font-size:16px;color:var(--ink)}
+  .mapwrap{overflow:auto;-webkit-overflow-scrolling:touch;border-radius:10px;background:#fbfaf7;border:1px solid var(--line);padding:10px 0 14px}
+  .stage{position:absolute;top:0;background:var(--navy);color:#fff;text-align:center;font-size:12px;letter-spacing:.3em;
+    padding:6px 0;border-radius:0 0 40px 40px}
+  .map{position:relative;margin:0 auto}
+  .seat{position:absolute;width:calc(var(--s) - 3px);height:calc(var(--s) - 3px);border-radius:5px 5px 3px 3px;
+    font-size:calc(var(--s) * .40);line-height:calc(var(--s) - 3px);text-align:center;padding:0;font-family:inherit;
+    background:var(--free);border:1.5px solid var(--free-line);color:var(--ink);cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .seat.taken{background:var(--taken);border-color:var(--taken);color:#a3a8b2;cursor:default}
+  .seat.sel{background:var(--sel);border-color:var(--sel);color:#fff;font-weight:700}
+  .rowlab{position:absolute;width:var(--s);height:calc(var(--s) - 3px);font-size:calc(var(--s) * .42);
+    line-height:calc(var(--s) - 3px);text-align:center;color:var(--sub);font-weight:700}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+  .bar .in{max-width:1000px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .bar .sum{flex:1;min-width:0;font-size:13px}
+  .bar .sum b{font-size:15px}
+  .bar .list{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.primary:disabled{background:#c9ccd3;color:#fff;cursor:default}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  h2{font-size:16px;margin:0 0 10px}
+  .selrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef0f4;flex-wrap:wrap}
+  .selrow .guest{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+  .selrow .guest input{flex:1;padding:8px 10px}
+  .coupon{background:#f7f5ef;border:1px dashed #cfc7b4;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .coupon label.f{margin-top:0}
+  .cprow{display:flex;gap:8px}
+  .cprow input{flex:1}
+  .cprow .btn{padding:10px 14px;font-size:14px}
+  .cpmsg{font-size:12px;margin-top:6px;min-height:1em}
+  .cpmsg.ok{color:#1f7a4d}.cpmsg.ng{color:var(--accent)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:12px;background:#dff3e8;color:#1f7a4d;border-radius:999px;padding:3px 10px;font-weight:700}
+  .selrow:last-child{border-bottom:0}
+  .selrow .lbl{flex:1;font-weight:700;font-size:14px}
+  select,input,textarea{font:inherit;font-size:16px;border:1px solid #c8cdd7;border-radius:10px;padding:10px;background:#fff;color:var(--ink);width:100%}
+  .selrow select{width:auto;max-width:60%;padding:8px}
+  .x{border:0;background:none;color:var(--sub);font-size:20px;padding:4px 6px;cursor:pointer}
+  label.f{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+  label.f small{font-weight:400;color:var(--sub)}
+  .req{color:var(--accent);font-size:11px;margin-left:4px}
+  .bulk{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub);margin-bottom:6px}
+  .bulk select{width:auto;padding:6px 8px;font-size:14px}
+  .total{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-top:4px}
+  .total b{font-size:22px}
+  .pay{display:grid;gap:8px;margin-top:6px}
+  .pay label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px;line-height:1.5}
+  .pay label.on{border-color:var(--navy);background:#f3f5fa}
+  .pay input{width:18px;height:18px;flex:none;margin-top:2px}
+  .pay small{display:block;color:var(--sub);font-size:12px}
+  .pay .rec{font-size:11px;background:var(--navy);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+  .paynote{font-size:12px;color:var(--sub);margin-top:6px;white-space:pre-wrap}
+  .agree{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;margin-top:12px}
+  .agree input{width:20px;height:20px;flex:none;margin-top:2px}
+  .actions{display:flex;gap:10px;margin-top:16px}
+  .actions .btn{flex:1}
+  .err-msg{color:var(--accent);font-size:13px;margin-top:10px;min-height:1em;white-space:pre-wrap}
+  .done{text-align:center;padding:26px 16px}
+  .done .id{font-size:30px;font-weight:800;letter-spacing:.12em;margin:8px 0 14px}
+  .done dl{text-align:left;font-size:14px;line-height:1.7;margin:0 auto;max-width:460px}
+  .done dt{color:var(--sub);font-size:12px;margin-top:8px}
+  .done dd{margin:0}
+  .hidden{display:none !important}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(29,36,51,.92);color:#fff;
+    padding:10px 14px;border-radius:10px;font-size:13px;z-index:10;max-width:90vw;text-align:center}
+  .loading{padding:40px;text-align:center;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">座席予約</div>
+  <h1 id="title">定期演奏会</h1>
+  <div class="meta"><span id="date"></span><br><span id="venue"></span></div>
+</header>
+
+<main>
+  <div id="notice" class="notice hidden"></div>
+
+  <!-- 1. 座席を選ぶ -->
+  <section id="v-map">
+    <div class="card">
+      <p class="howto">空いている席（白）をタップして選んでください。もう一度タップすると解除できます。選んだら下の「予約へ進む」へ。</p>
+      <div class="legend">
+        <span><i class="lg-free"></i>空き</span>
+        <span><i class="lg-sel"></i>選択中</span>
+        <span><i class="lg-taken"></i>予約済み・販売なし</span>
+      </div>
+      <div class="tools">
+        <span class="count" id="freecount"></span>
+        <span class="zoom"><button type="button" id="zout" aria-label="縮小">−</button> <button type="button" id="zin" aria-label="拡大">＋</button></span>
+      </div>
+      <div class="mapwrap" id="mapwrap">
+        <div class="loading" id="loading">座席を読み込んでいます…</div>
+        <div class="map" id="map" role="group" aria-label="1階座席表"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 予約情報 -->
+  <section id="v-form" class="hidden">
+    <div class="card">
+      <h2>選んだ席と券種</h2>
+      <div class="coupon hidden" id="couponbox">
+        <label class="f" for="coupon">クーポンコード <small>団員から受け取った方のみ</small></label>
+        <div class="cprow"><input id="coupon" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><button class="btn ghost" type="button" id="applycp">適用</button></div>
+        <div class="cpmsg" id="cpmsg"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="bulk"><span>まとめて設定</span><select id="bulk"></select></div>
+      <div id="sellist"></div>
+      <div class="total"><span>合計</span><b id="total">0円</b></div>
+    </div>
+    <div class="card">
+      <h2>予約者の情報</h2>
+      <label class="f" for="name">お名前<span class="req">必須</span></label>
+      <input id="name" autocomplete="name" maxlength="50" placeholder="山田 花子">
+      <label class="f" for="email">メールアドレス<span class="req">必須</span> <small>確認メールが届きます</small></label>
+      <input id="email" type="email" autocomplete="email" maxlength="120" inputmode="email" placeholder="example@mail.com">
+      <label class="f" for="email2">メールアドレス（確認）<span class="req">必須</span></label>
+      <input id="email2" type="email" autocomplete="off" maxlength="120" inputmode="email">
+      <div id="memberbox" class="hidden">
+        <label class="f" for="member">紹介する団員<span class="req">必須</span> <small>クーポンコードをくれた団員</small></label>
+        <select id="member"></select>
+        <input id="member-text" class="hidden" maxlength="50" placeholder="団員のフルネーム">
+      </div>
+      <div id="paybox" class="hidden">
+        <label class="f">お支払い方法<span class="req">必須</span></label>
+        <div class="pay" id="pay"></div>
+        <div class="paynote" id="paynote"></div>
+      </div>
+      <label class="f" for="note">備考 <small>任意</small></label>
+      <textarea id="note" rows="3" maxlength="500"></textarea>
+      <label class="agree"><input type="checkbox" id="agree"><span id="paytext"></span></label>
+      <div class="err-msg" id="formerr" role="alert"></div>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="back">席を選び直す</button>
+        <button class="btn primary" type="button" id="submit">予約を確定する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 完了 -->
+  <section id="v-done" class="hidden">
+    <div class="card done">
+      <div>予約が完了しました</div>
+      <div class="id" id="d-id"></div>
+      <div style="font-size:12px;color:var(--sub)">予約番号（当日受付でお伝えください）</div>
+      <dl>
+        <dt>座席</dt><dd id="d-seats"></dd>
+        <dt>合計金額</dt><dd id="d-total"></dd>
+        <dt>お支払い</dt><dd id="d-pay" style="white-space:pre-wrap"></dd>
+      </dl>
+      <p id="d-mail" style="font-size:13px;color:var(--sub);margin-top:16px"></p>
+      <button class="btn ghost" type="button" id="again" style="margin-top:8px">続けて別の予約をする</button>
+    </div>
+  </section>
+</main>
+
+<div class="bar" id="bar">
+  <div class="in">
+    <div class="sum"><div><b id="selcount">0</b> 席選択中</div><div class="list" id="sellabels">席を選んでください</div></div>
+    <button class="btn primary" type="button" id="next" disabled>予約へ進む</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- データの取得先（本番: Apps Script / デモ: window.DEMO_API） ----------
+  var EXEC='https://script.google.com/macros/s/AKfycbz4VZI3ylfQy_8uGGo7d-zq1jrFCvZDgl4nFfysWU4RQSVMnr7-xUaS_BOf7uZ6GG1JuQ/exec';
+  function gas(fn){ return function(){ var args=[].slice.call(arguments);
+    return fetch(EXEC,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({fn:fn,args:args})})
+      .then(function(r){ if(!r.ok) throw new Error('通信エラー（'+r.status+'）'); return r.json(); })
+      .then(function(d){ if(d && d.__error) throw new Error(d.__error); return d; }); }; }
+  var API = { load: gas('getPublicData'), reserve: gas('reserve'), coupon: gas('checkCoupon') };
+
+  // ---------- 状態 ----------
+  var D=null, seatMap={}, selected=[], typeOf={}, guestOf={}, sizes=[18,22,26,30], zi=1, busy=false;
+  var CP={codes:[], types:[], members:[]}, payMethod='';
+  var $=function(id){return document.getElementById(id);};
+  var yen=function(n){return Number(n).toLocaleString('ja-JP')+'円';};
+  var label=function(r,n){return '1階'+r+'列'+n+'番';};
+  var key=function(r,n){return r+'-'+n;};
+
+  function toast(msg){ var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+    document.body.appendChild(t); setTimeout(function(){t.remove();},2600); }
+  function notice(msg,err){ var n=$('notice'); n.textContent=msg||''; n.classList.toggle('hidden',!msg); n.classList.toggle('err',!!err); }
+  function show(v){ ['v-map','v-form','v-done'].forEach(function(id){ $(id).classList.toggle('hidden',id!==v); });
+    $('bar').classList.toggle('hidden',v!=='v-map'); window.scrollTo(0,0); }
+
+  // ---------- 座席表 ----------
+  // 横位置: 1-12 | 通路 | 13-24 | 通路 | 25-36。中央ブロックは偶数列が半席ずれる（座席表どおり）。
+  function xOf(r,n){ var x=n-1; if(n>=13)x+=1; if(n>=25)x+=1; if(n>=13&&n<=24&&r%2===0)x+=0.5; return x+1.2; }
+  function yOf(r){ return (r-1)+(r>=10?0.8:0)+1.6; }
+
+  function render(){
+    var s=sizes[zi], map=$('map'); map.innerHTML='';
+    document.documentElement.style.setProperty('--s',s+'px');
+    var cols=36+2+2.4, rows=20.8, top=1.6;
+    map.style.width=(cols*s)+'px'; map.style.height=((rows+top)*s)+'px';
+    var st=document.createElement('div'); st.className='stage'; st.textContent='舞 台';
+    st.style.width=(26*s)+'px'; st.style.left=((cols-26)/2*s)+'px'; map.appendChild(st);
+    var free=0, frag=document.createDocumentFragment(), seenRow={};
+    D.seats.forEach(function(a){
+      var r=a[0], n=a[1], taken=a[2]===1, k=key(r,n);
+      if(!seenRow[r]){ seenRow[r]=1;
+        [0, cols-1.2].forEach(function(x){ var l=document.createElement('div'); l.className='rowlab';
+          l.style.left=(x*s)+'px'; l.style.top=(yOf(r)*s)+'px'; l.textContent=r; frag.appendChild(l); }); }
+      var b=document.createElement('button'); b.type='button'; b.className='seat';
+      b.style.left=(xOf(r,n)*s)+'px'; b.style.top=(yOf(r)*s)+'px'; b.textContent=n;
+      if(taken){ b.classList.add('taken'); b.disabled=true; b.setAttribute('aria-label',label(r,n)+' 予約済み'); }
+      else { free++; b.setAttribute('aria-label',label(r,n)+' 空き');
+        if(selected.indexOf(k)>=0){ b.classList.add('sel'); b.setAttribute('aria-pressed','true'); }
+        b.addEventListener('click',function(){ toggle(r,n,b); }); }
+      frag.appendChild(b);
+    });
+    map.appendChild(frag);
+    $('freecount').textContent='空席 '+free+' / '+D.seats.length+' 席';
+  }
+
+  function toggle(r,n,b){
+    var k=key(r,n), i=selected.indexOf(k);
+    if(i>=0){ selected.splice(i,1); b.classList.remove('sel'); b.removeAttribute('aria-pressed'); }
+    else { if(selected.length>=D.maxSeats){ toast('1回の予約は'+D.maxSeats+'席までです'); return; }
+      selected.push(k); b.classList.add('sel'); b.setAttribute('aria-pressed','true'); }
+    updateBar();
+  }
+  function sortedSel(){ return selected.slice().sort(function(a,b){ var p=a.split('-').map(Number), q=b.split('-').map(Number); return p[0]-q[0]||p[1]-q[1]; }); }
+  function updateBar(){
+    $('selcount').textContent=selected.length;
+    $('sellabels').textContent=selected.length? sortedSel().map(function(k){var p=k.split('-');return p[0]+'列'+p[1]+'番';}).join('、') : '席を選んでください';
+    $('next').disabled=!selected.length || D.closed;
+  }
+
+  // ---------- 予約フォーム ----------
+  function allTypes(){ var seen={}, out=[]; D.types.concat(CP.types).forEach(function(t){ if(!seen[t.name]){ seen[t.name]=1; out.push(t);} }); return out; }
+  function typeByName(){ var m={}; allTypes().forEach(function(t){m[t.name]=t;}); return m; }
+  function typeOptions(sel, withBlank){
+    sel.innerHTML='';
+    if(withBlank){ var o=document.createElement('option'); o.value=''; o.textContent='選んでください'; sel.appendChild(o); }
+    allTypes().forEach(function(t){ var o=document.createElement('option'); o.value=t.name;
+      o.textContent=t.name+'（'+yen(t.price)+'）'; sel.appendChild(o); });
+  }
+  function buildForm(){
+    $('couponbox').classList.toggle('hidden',!D.hasCoupon);
+    typeOptions($('bulk'),true);
+    var list=$('sellist'); list.innerHTML='';
+    var def=D.types.length?D.types[0].name:'', T=typeByName();
+    sortedSel().forEach(function(k){
+      if(!typeOf[k]||!T[typeOf[k]]) typeOf[k]=def;
+      var p=k.split('-'), row=document.createElement('div'); row.className='selrow';
+      var l=document.createElement('div'); l.className='lbl'; l.textContent=label(p[0],p[1]);
+      var s=document.createElement('select'); typeOptions(s,false); s.value=typeOf[k];
+      s.addEventListener('change',function(){ typeOf[k]=s.value; buildForm(); });
+      var x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label',label(p[0],p[1])+'を外す');
+      x.addEventListener('click',function(){ selected.splice(selected.indexOf(k),1); delete typeOf[k]; delete guestOf[k];
+        if(!selected.length){ render(); updateBar(); show('v-map'); return; } buildForm(); });
+      row.appendChild(l); row.appendChild(s); row.appendChild(x);
+      if(T[typeOf[k]] && T[typeOf[k]].guest){
+        var g=document.createElement('div'); g.className='guest';
+        var gl=document.createElement('span'); gl.textContent='来場予定者';
+        var gi=document.createElement('input'); gi.maxLength=50; gi.placeholder='フルネーム（例：慶應 花子）'; gi.value=guestOf[k]||'';
+        gi.setAttribute('aria-label',label(p[0],p[1])+'の来場予定者のフルネーム');
+        gi.addEventListener('input',function(){ guestOf[k]=gi.value; });
+        g.appendChild(gl); g.appendChild(gi); row.appendChild(g);
+      }
+      list.appendChild(row);
+    });
+    recalc();
+  }
+  function recalc(){
+    var total=0, member=false, T=typeByName();
+    selected.forEach(function(k){ var t=T[typeOf[k]]; if(t){ total+=t.price; if(t.guest) member=true; } });
+    $('total').textContent=yen(total);
+    $('memberbox').classList.toggle('hidden',!member);
+    renderPay(total);
+    var useList=CP.members.length>0;
+    $('member').classList.toggle('hidden',!useList); $('member-text').classList.toggle('hidden',useList);
+    return {total:total, member:member};
+  }
+  function renderPay(total){
+    var box=$('paybox'), wrap=$('pay'); box.classList.toggle('hidden',!(total>0));
+    if(!(total>0)){ payMethod=''; $('paytext').textContent='内容を確認しました（お支払いは不要です）'; return; }
+    var opts=[];
+    if(D.transferOpen) opts.push(['振込','事前に銀行振込','<span class="rec">おすすめ</span>','振込先はご予約後のメールでお知らせします。期限：'+D.transferDue+'まで']);
+    opts.push(['当日現金','当日、会場受付で現金','', D.transferOpen?'当日は受付が混み合うことがあります。':'事前振込の受付は終了しました。当日、会場受付でお支払いください。']);
+    if(!opts.some(function(o){return o[0]===payMethod;})) payMethod=opts[0][0];
+    wrap.innerHTML='';
+    opts.forEach(function(o){
+      var l=document.createElement('label'); if(o[0]===payMethod) l.className='on';
+      var i=document.createElement('input'); i.type='radio'; i.name='pay'; i.value=o[0]; i.checked=o[0]===payMethod;
+      i.addEventListener('change',function(){ payMethod=o[0]; renderPay(total); });
+      var t=document.createElement('span'); t.innerHTML='<b></b>'+o[2]+'<small></small>'; t.querySelector('b').textContent=o[1]; t.querySelector('small').textContent=o[3];
+      l.appendChild(i); l.appendChild(t); wrap.appendChild(l); });
+    $('paynote').textContent= payMethod==='振込' ? (D.transferNote||'') : '';
+    $('paytext').textContent= (payMethod==='振込'
+      ? D.transferDue+'までに指定の口座へお振込みいただき、当日は受付で予約番号とお名前をお伝えください'
+      : D.payment)+'（この内容を確認しました）';
+  }
+  function memberValue(){ return CP.members.length? $('member').value : $('member-text').value.trim(); }
+
+  function applyCoupon(){
+    var code=$('coupon').value.trim(), msg=$('cpmsg'); msg.className='cpmsg'; msg.textContent='';
+    if(!code){ msg.className='cpmsg ng'; msg.textContent='クーポンコードを入力してください。'; return; }
+    var btn=$('applycp'); btn.disabled=true; msg.textContent='確認しています…';
+    API.coupon(code).then(function(r){
+      if(!r.ok){ msg.className='cpmsg ng'; msg.textContent=r.message||'クーポンコードが違います。'; return; }
+      if(CP.codes.indexOf(code)<0) CP.codes.push(code);
+      var names={}; CP.types.forEach(function(t){names[t.name]=1;});
+      r.types.forEach(function(t){ if(!names[t.name]) CP.types.push(t); });
+      if(r.members && r.members.length){ CP.members=r.members;
+        var sel=$('member'), cur=sel.value; sel.innerHTML='';
+        var o=document.createElement('option'); o.value=''; o.textContent='選んでください'; sel.appendChild(o);
+        r.members.forEach(function(m){ var o=document.createElement('option'); o.value=m; o.textContent=m; sel.appendChild(o); });
+        sel.value=cur; }
+      var chips=$('chips'); chips.innerHTML='';
+      CP.types.forEach(function(t){ var c=document.createElement('span'); c.className='chip'; c.textContent='✓ '+t.name+'（'+yen(t.price)+'）'; chips.appendChild(c); });
+      $('coupon').value=''; msg.className='cpmsg ok';
+      msg.textContent=r.types.map(function(t){return t.name;}).join('・')+'を選べるようになりました。各席の券種を切り替えてください。';
+      buildForm();
+    }).catch(function(){ msg.className='cpmsg ng'; msg.textContent='通信エラーが起きました。もう一度お試しください。'; })
+      .then(function(){ btn.disabled=false; });
+  }
+
+  function submit(){
+    if(busy) return;
+    var err=$('formerr'); err.textContent='';
+    var name=$('name').value.trim(), email=$('email').value.trim(), email2=$('email2').value.trim();
+    var c=recalc(), T=typeByName();
+    var missing=sortedSel().filter(function(k){ return T[typeOf[k]] && T[typeOf[k]].guest && !(guestOf[k]||'').trim(); });
+    if(missing.length){ var p=missing[0].split('-'); return err.textContent=label(p[0],p[1])+'の来場予定者のフルネームを入力してください。'; }
+    if(!name) return err.textContent='お名前を入力してください。';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent='メールアドレスを確認してください。';
+    if(email!==email2) return err.textContent='確認用のメールアドレスが一致しません。';
+    if(c.member && !memberValue()) return err.textContent='紹介する団員を選んでください。';
+    if(!$('agree').checked) return err.textContent='お支払い方法を確認してチェックを入れてください。';
+    var items=sortedSel().map(function(k){var p=k.split('-').map(Number); return {row:p[0],num:p[1],type:typeOf[k],guest:(guestOf[k]||'').trim()};});
+    busy=true; var btn=$('submit'); btn.disabled=true; btn.textContent='送信中…';
+    API.reserve({name:name,email:email,member:c.member?memberValue():'',note:$('note').value.trim(),codes:CP.codes,items:items,payMethod:c.total>0?payMethod:''})
+      .then(function(r){
+        if(r.ok){
+          $('d-id').textContent=r.id; $('d-seats').textContent=r.seats; $('d-total').textContent=yen(r.total);
+          $('d-pay').textContent=r.payText||D.payment;
+          $('d-mail').textContent=(r.mailed===false)?'予約は完了しましたが、確認メールを送れませんでした。この画面の予約番号と振込先を控えてください。':email+' に、座席・金額・お支払い方法'+(r.method==='振込'?'・振込先':'')+'を記載した確認メールを送りました。届かない場合は迷惑メールフォルダもご確認ください。';
+          selected=[]; typeOf={}; guestOf={}; show('v-done'); load();
+        } else if(r.taken){
+          notice(r.message,true); load().then(function(){
+            var free={}; D.seats.forEach(function(a){ if(a[2]===0) free[key(a[0],a[1])]=1; });
+            selected=selected.filter(function(k){return free[k];}); render(); updateBar(); show('v-map'); });
+        } else if(r.closedTransfer){ err.textContent=r.message; load().then(function(){ recalc(); }); }
+        else { err.textContent=r.message||'送信できませんでした。'; }
+      })
+      .catch(function(){ err.textContent='通信エラーが起きました。電波のよい場所でもう一度お試しください。'; })
+      .then(function(){ busy=false; btn.disabled=false; btn.textContent='予約を確定する'; });
+  }
+
+  // ---------- 読み込み ----------
+  function load(){
+    return API.load().then(function(d){
+      D=d;
+      var free={}; d.seats.forEach(function(a){ if(a[2]===0) free[key(a[0],a[1])]=1; });
+      selected=selected.filter(function(k){return free[k];});
+      $('title').textContent=d.title||'定期演奏会'; document.title=(d.title||'座席予約');
+      $('date').textContent=d.date||''; $('venue').textContent=d.venue||'';
+
+      if(d.closed) notice('現在、予約の受付を停止しています。',true);
+      else if(d.note) notice(d.note,false);
+      $('loading').classList.add('hidden');
+      render(); updateBar();
+    }).catch(function(){ $('loading').textContent='読み込みに失敗しました。ページを再読み込みしてください。'; });
+  }
+
+  $('next').addEventListener('click',function(){ notice(''); buildForm(); show('v-form'); });
+  $('applycp').addEventListener('click',applyCoupon);
+  $('coupon').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); applyCoupon(); } });
+  $('bulk').addEventListener('change',function(){ var v=this.value; if(!v) return; selected.forEach(function(k){typeOf[k]=v;}); buildForm(); this.value=''; });
+  $('back').addEventListener('click',function(){ render(); updateBar(); show('v-map'); });
+  $('submit').addEventListener('click',submit);
+  $('again').addEventListener('click',function(){ notice(''); render(); updateBar(); show('v-map'); });
+  $('zin').addEventListener('click',function(){ if(zi<sizes.length-1){zi++; render(); center();} });
+  $('zout').addEventListener('click',function(){ if(zi>0){zi--; render(); center();} });
+  function center(){ var w=$('mapwrap'); w.scrollLeft=(w.scrollWidth-w.clientWidth)/2; }
+
+  load().then(center);
+  // 座席表を見ている間は1分ごとに空席を更新
+  setInterval(function(){ if(!$('v-map').classList.contains('hidden') && !busy) load(); },60000);
+})();
+</script>
+</body>
+</html>
