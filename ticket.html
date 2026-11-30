@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>チケット｜ワグネル女声合唱団 定期演奏会</title>
+<style>
+  :root{ --ink:#1d2433; --sub:#5b6475; --line:#e3e6ec; --bg:#f3f1ec; --navy:#1f2b4a; --accent:#c2412d; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+  main{max-width:520px;margin:0 auto;padding:14px 12px 40px}
+  .head{background:var(--navy);color:#fff;border-radius:14px 14px 0 0;padding:16px 18px}
+  .head .t{font-size:13px;opacity:.85;line-height:1.5}
+  .head .d{font-size:15px;font-weight:700;margin-top:6px;line-height:1.5}
+  .head .v{font-size:12px;opacity:.85;margin-top:2px;line-height:1.5}
+  .body{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:16px 18px}
+  .status{border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  .status b{display:block;font-size:17px}
+  .status span{display:block;font-size:13px;margin-top:3px;line-height:1.6}
+  .s-ok{background:#e6f4ec;color:#1f7a4d}
+  .s-warn{background:#fff4dc;color:#9a5b00}
+  .s-info{background:#e8eefb;color:#2a4a9a}
+  .s-off{background:#eef0f4;color:#5b6475}
+  .seat{border:2px solid var(--navy);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .seat .pos{flex:1;min-width:0}
+  .seat .fl{font-size:12px;color:var(--sub)}
+  .seat .rn{font-size:26px;font-weight:800;letter-spacing:.02em;line-height:1.2}
+  .seat .rn small{font-size:15px;font-weight:700;margin-left:2px}
+  .seat .ty{font-size:13px;color:var(--sub);margin-top:2px}
+  .seat button{flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
+  .id{text-align:center;margin:16px 0 4px}
+  .id .k{font-size:12px;color:var(--sub)}
+  .id .n{font-size:30px;font-weight:800;letter-spacing:.15em}
+  .who{text-align:center;font-size:14px;color:var(--sub)}
+  .note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .all{display:block;text-align:center;margin-top:10px;font-size:13px;color:var(--navy)}
+  .msg{background:#fff;border-radius:14px;padding:30px 18px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(29,36,51,.94);color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<main id="app"><div class="msg">チケットを読み込んでいます…</div></main>
+<script>
+(function(){
+  var EXEC='https://script.google.com/macros/s/AKfycbz4VZI3ylfQy_8uGGo7d-zq1jrFCvZDgl4nFfysWU4RQSVMnr7-xUaS_BOf7uZ6GG1JuQ/exec';
+  var q=new URLSearchParams(location.search), id=q.get('id')||'', k=q.get('k')||'', only=q.get('s')||'';
+  var app=document.getElementById('app');
+  function el(tag,cls,text){ var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
+  function yen(n){ return Number(n).toLocaleString('ja-JP')+'円'; }
+  function toast(m){ var t=el('div','toast',m); document.body.appendChild(t); setTimeout(function(){t.remove();},2600); }
+  function fail(m){ app.innerHTML=''; app.appendChild(el('div','msg',m)); }
+  function base(){ return location.origin+location.pathname+'?id='+encodeURIComponent(id)+'&k='+encodeURIComponent(k); }
+
+  function share(url,label){
+    var text='定期演奏会のチケット（'+label+'）です。当日は受付でこの画面を見せてください。';
+    if(navigator.share){ navigator.share({title:'チケット '+label, text:text, url:url}).catch(function(){}); return; }
+    var done=function(){ toast('リンクをコピーしました。LINEなどに貼って送ってください'); };
+    if(navigator.clipboard){ navigator.clipboard.writeText(url).then(done,function(){ prompt('このリンクをコピーして送ってください',url); }); }
+    else prompt('このリンクをコピーして送ってください',url);
+  }
+
+  function status(d){
+    if(d.status!=='予約済') return ['s-off','このご予約はキャンセルされています',''];
+    if(d.total===0) return ['s-ok','お支払いは不要です','このままご入場いただけます'];
+    if(d.paid) return ['s-ok','お支払い済み','このままご入場いただけます'];
+    if(d.method==='振込') return ['s-warn','お振込みの確認待ちです',(d.due?'期限：'+d.due+'まで。':'')+'確認に数日かかることがあります。確認できるとこの表示が「お支払い済み」に変わります。'];
+    return ['s-info','当日、受付で'+yen(d.total)+'をお支払いください', only?'（ご予約全体の金額です）':''];
+  }
+
+  function render(d){
+    app.innerHTML='';
+    document.title='チケット '+d.id+'｜'+(d.title||'定期演奏会');
+    var h=el('div','head'); h.appendChild(el('div','t',d.title)); h.appendChild(el('div','d',d.date)); h.appendChild(el('div','v',d.venue)); app.appendChild(h);
+    var b=el('div','body');
+    var st=status(d), s=el('div','status '+st[0]); s.appendChild(el('b','',st[1])); if(st[2]) s.appendChild(el('span','',st[2])); b.appendChild(s);
+    var list=d.seats.filter(function(x){ return !only || (x.row+'-'+x.num)===only; });
+    if(only && !list.length) list=d.seats;
+    list.forEach(function(x){
+      var c=el('div','seat'), p=el('div','pos');
+      p.appendChild(el('div','fl','1階'));
+      var rn=el('div','rn',String(x.row)); rn.appendChild(el('small','','列 ')); rn.appendChild(document.createTextNode(String(x.num))); rn.appendChild(el('small','','番')); p.appendChild(rn);
+      var ty=(x.type||'')+(x.guest?'・'+x.guest+' 様':''); if(ty) p.appendChild(el('div','ty',ty));
+      c.appendChild(p);
+      if(d.status==='予約済' && d.seats.length>1 && !only){
+        var lb=x.row+'列'+x.num+'番', btn=el('button','','この席を送る'); btn.type='button';
+        btn.addEventListener('click',function(){ share(base()+'&s='+x.row+'-'+x.num, lb); });
+        c.appendChild(btn);
+      }
+      b.appendChild(c);
+    });
+    if(!d.seats.length && d.seatText) b.appendChild(el('div','ty',d.seatText));
+    var idb=el('div','id'); idb.appendChild(el('div','k','予約番号')); idb.appendChild(el('div','n',d.id)); b.appendChild(idb);
+    b.appendChild(el('div','who',d.name+' 様のご予約'+(only?'（全'+d.seats.length+'席のうち1席）':'（'+d.seats.length+'席）')));
+    if(only && d.seats.length>1){ var a=el('a','all','ご予約のすべての席を見る'); a.href=base(); b.appendChild(a); }
+    var n=el('div','note');
+    n.appendChild(document.createTextNode('当日は受付でこの画面を見せてください。'+(d.seats.length>1&&!only?'ご家族が別々に来場される場合は「この席を送る」で1席ずつ送れます。':'')));
+    n.appendChild(el('br')); n.appendChild(document.createTextNode('このリンクを知っている人は誰でもこの画面を見られます。むやみに公開しないでください。'));
+    if(d.contact){ n.appendChild(el('br')); n.appendChild(document.createTextNode('お問い合わせ：'+d.contact)); }
+    b.appendChild(n);
+    app.appendChild(b);
+  }
+
+  if(!id||!k){ fail('チケットのリンクが正しくありません。ご予約完了メールのリンクから開いてください。'); return; }
+  fetch(EXEC,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'getTicket',args:[id,k]})})
+    .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+    .then(function(d){ if(!d||!d.ok){ fail((d&&d.message)||'チケットが見つかりません。'); return; } render(d); })
+    .catch(function(){ fail('読み込みに失敗しました。電波のよい場所で、ページを再読み込みしてください。'); });
+})();
+</script>
+</body>
+</html>
