@@ -37,11 +37,15 @@
   .note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
   .all{display:block;text-align:center;margin-top:10px;font-size:13px;color:var(--navy)}
   .msg{background:#fff;border-radius:14px;padding:30px 18px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
+  .qr{text-align:center;margin:2px 0 14px}
+  .qr svg{display:inline-block}
+  .qr .c{font-size:12px;color:var(--sub);margin-top:2px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(29,36,51,.94);color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:90vw;text-align:center}
 </style>
 </head>
 <body>
 <main id="app"><div class="msg">チケットを読み込んでいます…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (function(){
   var EXEC='https://script.google.com/macros/s/AKfycbz4VZI3ylfQy_8uGGo7d-zq1jrFCvZDgl4nFfysWU4RQSVMnr7-xUaS_BOf7uZ6GG1JuQ/exec';
@@ -75,6 +79,12 @@
     var h=el('div','head'); h.appendChild(el('div','t',d.title)); h.appendChild(el('div','d',d.date)); h.appendChild(el('div','v',d.venue)); app.appendChild(h);
     var b=el('div','body');
     var st=status(d), s=el('div','status '+st[0]); s.appendChild(el('b','',st[1])); if(st[2]) s.appendChild(el('span','',st[2])); b.appendChild(s);
+    if(d.status==='予約済' && window.qrcode){
+      try{ var qr=qrcode(0,'M'); qr.addData(only? base()+'&s='+only : base()); qr.make();
+        var qd=el('div','qr'); qd.innerHTML=qr.createSvgTag(6,2);
+        qd.appendChild(el('div','c','受付でこのQRコードを見せてください'+(only?'（この席のみ）':(d.seats.length>1?'（全'+d.seats.length+'席まとめて）':''))));
+        b.appendChild(qd); }catch(e){}
+    }
     var list=d.seats.filter(function(x){ return !only || (x.row+'-'+x.num)===only; });
     if(only && !list.length) list=d.seats;
     list.forEach(function(x){
