@@ -186,6 +186,7 @@
         <dt>合計金額</dt><dd id="d-total"></dd>
         <dt>お支払い</dt><dd id="d-pay" style="white-space:pre-wrap"></dd>
       </dl>
+      <a class="btn primary hidden" id="d-ticket" href="#" target="_blank" rel="noopener" style="display:inline-block;margin-top:16px;text-decoration:none">チケットを表示</a>
       <p id="d-mail" style="font-size:13px;color:var(--sub);margin-top:16px"></p>
       <button class="btn ghost" type="button" id="again" style="margin-top:8px">続けて別の予約をする</button>
     </div>
@@ -375,7 +376,7 @@
     API.reserve({name:name,email:email,member:c.member?memberValue():'',note:$('note').value.trim(),codes:CP.codes,items:items,payMethod:c.total>0?payMethod:''})
       .then(function(r){
         if(r.ok){
-          $('d-id').textContent=r.id; $('d-seats').textContent=r.seats; $('d-total').textContent=yen(r.total);
+          $('d-id').textContent=r.id; if(r.ticketUrl){ $('d-ticket').href=r.ticketUrl; $('d-ticket').classList.remove('hidden'); } $('d-seats').textContent=r.seats; $('d-total').textContent=yen(r.total);
           $('d-pay').textContent=r.payText||D.payment;
           $('d-mail').textContent=(r.mailed===false)?'予約は完了しましたが、確認メールを送れませんでした。この画面の予約番号と振込先を控えてください。':email+' に、座席・金額・お支払い方法'+(r.method==='振込'?'・振込先':'')+'を記載した確認メールを送りました。届かない場合は迷惑メールフォルダもご確認ください。';
           selected=[]; typeOf={}; guestOf={}; show('v-done'); load();
