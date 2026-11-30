@@ -75,12 +75,34 @@
   .remind .info{color:var(--sub);font-size:12px;margin-top:4px}
   .badge.bank{background:#e5ecfb;color:#2a4a9a}
   .empty{color:var(--sub);font-size:13px;padding:20px;text-align:center}
+  header #scanbtn{background:#fff;color:var(--navy);font-weight:800;border-color:#fff}
+  .ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(15,20,32,.72);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto}
+  .ovin{background:#fff;border-radius:16px;width:100%;max-width:480px;padding:14px}
+  .ovtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:16px}
+  .ovcam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1/1}
+  .ovcam video{width:100%;height:100%;object-fit:cover;display:block}
+  .ovframe{position:absolute;left:16%;top:16%;right:16%;bottom:16%;border:3px solid rgba(255,255,255,.9);border-radius:14px}
+  .ovmsg{font-size:13px;color:var(--sub);text-align:center;margin:8px 0;min-height:1em}
+  .ovr{border-radius:12px;padding:16px;margin-bottom:10px}
+  .ovr .h{font-size:22px;font-weight:800;line-height:1.35}
+  .ovr .s{font-size:13px;margin-top:6px;line-height:1.6}
+  .ovr.ok{background:#1f7a4d;color:#fff}
+  .ovr.pay{background:#2a4a9a;color:#fff}
+  .ovr.warn{background:#f2b705;color:#1d2433}
+  .ovr.bad{background:#c2412d;color:#fff}
+  .ovr.info{background:#eef0f4;color:var(--ink)}
+  .ovseat{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+  .ovseat b{font-size:16px}
+  .ovseat.other{opacity:.45}
+  .ovseat .tag{margin-left:auto;font-size:12px;color:var(--sub)}
+  .ovwho{font-size:13px;color:var(--sub);margin-top:8px}
 </style>
 </head>
 <body>
 <header>
   <span class="tag">管理者</span>
   <h1 id="title">座席予約 管理</h1>
+  <button type="button" id="scanbtn" class="hidden">QRで受付</button>
   <button type="button" id="reload" class="hidden">更新</button>
 </header>
 <main>
@@ -131,6 +153,13 @@
   </section>
 </main>
 
+<div id="ov" class="ov hidden"><div class="ovin">
+  <div class="ovtop"><b>入場受付</b><button type="button" id="ov-close" class="btn sm">閉じる</button></div>
+  <div id="ov-cam" class="hidden"><div class="ovcam"><video id="ov-video" playsinline muted autoplay></video><div class="ovframe"></div></div><canvas id="ov-canvas" class="hidden"></canvas></div>
+  <div class="ovmsg" id="ov-msg"></div>
+  <div id="ov-result"></div>
+</div></div>
+
 <script>
 (function(){
   var EXEC='https://script.google.com/macros/s/AKfycbz4VZI3ylfQy_8uGGo7d-zq1jrFCvZDgl4nFfysWU4RQSVMnr7-xUaS_BOf7uZ6GG1JuQ/exec';
@@ -140,7 +169,7 @@
       .then(function(r){ if(!r.ok) throw new Error('通信エラー（'+r.status+'）'); return r.json(); })
       .then(function(d){ if(d && d.__error) throw new Error(d.__error); return d; }); }; }
   var API={ load:gas('adminLoad'), cancel:gas('adminCancel'), paid:gas('adminSetPaid'), resend:gas('adminResend'), seat:gas('adminSetSeat'),
-        method:gas('adminSetMethod'), remind:gas('adminRemindTransfers') };
+        method:gas('adminSetMethod'), remind:gas('adminRemindTransfers'), checkin:gas('adminCheckin') };
 
   var COLOR={'封鎖席':'#c6efce','招待席':'#a9c0f0','団員招待':'#edb7ee','団員割引':'#fde49b','一般':'#f08784','高校生':'#4a78d2','高校生以下':'#4a78d2','チケ交':'#8e7cc3','情宣':'#d5836f'};
   var KINDS=['','一般','団員割引','団員招待','高校生以下','高校生','チケ交','情宣','招待席','封鎖席'];
@@ -167,7 +196,7 @@
   function load(){
     return call(API.load(pass)).then(function(d){
       D=d; $('title').textContent=(d.title||'座席予約')+' 管理';
-      $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden'); $('reload').classList.remove('hidden');
+      $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden'); $('reload').classList.remove('hidden'); $('scanbtn').classList.remove('hidden');
       tiles(); legend(); render(); resList(); if(cur) select(cur[0],cur[1]);
     });
   }
@@ -272,6 +301,7 @@
       if(r.overdue) top.appendChild(el('span','badge warn','振込期限切れ'));
       if(r.mail==='失敗') top.appendChild(el('span','badge warn','メール未達'));
       if(active && r.norma.indexOf('要手入力')===0) top.appendChild(el('span','badge warn','ノルマ表 要手入力'));
+      if(active && r.seatCount) top.appendChild(el('span','badge'+(r.entered>=r.seatCount?' paid':''),'入場 '+r.entered+'/'+r.seatCount));
       top.appendChild(el('span','tm',r.time)); c.appendChild(top);
       var b=el('div','body');
       [['',r.seats],['合計 ',yen(r.total)+'　'+r.breakdown],['メール ',r.email],['紹介団員 ',r.member],['ノルマ表 ',r.norma==='対象外'?'':r.norma],['振込期限 ',r.due],['リマインド ',r.remind?r.remind+' 送信':''],['入金確認メール ',r.mail==='入金確認送信済'?'送信済':''],['備考 ',r.note]].forEach(function(x){
@@ -281,6 +311,9 @@
         var act=el('div','row2');
         var show=el('button','btn sm','座席表で見る'); show.type='button';
         show.addEventListener('click',function(){ hl=r.id; cur=null; tab('map'); render(); });
+        var ci=el('button','btn sm primary',r.seatCount&&r.entered>=r.seatCount?'入場済み（確認）':'入場チェックイン'); ci.type='button';
+        ci.addEventListener('click',function(){ manualCheckin(r); });
+        act.appendChild(ci);
         act.appendChild(show);
         if(r.total>0){ var pb=el('button','btn sm',r.paid==='済'?'未払いに戻す':'入金済にする'); pb.type='button';
           pb.addEventListener('click',function(){ pb.disabled=true; call(API.paid(pass,r.id,r.paid!=='済')).then(function(x){ if(x&&x.mailed) toast(x.email+' に入金確認メールを送りました'); else if(x&&x.mailed===false) toast('入金確認メールを送れませんでした'); return load(); }).catch(function(){pb.disabled=false;}); });
@@ -303,6 +336,75 @@
     });
   }
 
+  // ---------- 入場受付（QR読み取り・名前からの手動） ----------
+  var scan={stream:null, raf:0, busy:false};
+  function loadJsQR(){ return window.jsQR?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload=res; s.onerror=function(){rej(new Error('jsqr'));}; document.head.appendChild(s); }); }
+  function camOn(){ $('ov-result').innerHTML=''; $('ov-cam').classList.remove('hidden'); scan.busy=false;
+    if(scan.stream){ $('ov-msg').textContent='チケットのQRコードを枠に合わせてください'; return; }
+    $('ov-msg').textContent='カメラを起動しています…';
+    loadJsQR().then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}); })
+      .then(function(st){ scan.stream=st; var v=$('ov-video'); v.srcObject=st; return v.play(); })
+      .then(function(){ $('ov-msg').textContent='チケットのQRコードを枠に合わせてください'; tick(); })
+      .catch(function(e){ $('ov-cam').classList.add('hidden');
+        $('ov-msg').textContent=(e&&e.message==='jsqr')?'読み取りの部品を読み込めませんでした。電波を確認するか、予約一覧で名前を検索して受付してください。'
+          :'カメラを起動できませんでした。カメラの使用を許可しているか確認してください。予約一覧で名前を検索して受付することもできます。'; });
+  }
+  function camOff(){ cancelAnimationFrame(scan.raf); if(scan.stream){ scan.stream.getTracks().forEach(function(t){t.stop();}); scan.stream=null; } }
+  function openScan(){ $('ov').classList.remove('hidden'); camOn(); }
+  function closeOv(){ camOff(); $('ov').classList.add('hidden'); load().catch(function(){}); }
+  function tick(){
+    if(!scan.stream) return;
+    var v=$('ov-video');
+    if(v.readyState>=2 && !scan.busy && v.videoWidth){
+      var w=v.videoWidth, h=v.videoHeight, sc=Math.min(1,640/Math.max(w,h)), c=$('ov-canvas');
+      c.width=Math.round(w*sc); c.height=Math.round(h*sc);
+      var x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(v,0,0,c.width,c.height);
+      var img=x.getImageData(0,0,c.width,c.height), code=window.jsQR(img.data,c.width,c.height,{inversionAttempts:'dontInvert'});
+      if(code && code.data) onCode(code.data);
+    }
+    scan.raf=requestAnimationFrame(tick);
+  }
+  function onCode(text){
+    var id='',k='',s='';
+    try{ var u=new URL(text); id=u.searchParams.get('id')||''; k=u.searchParams.get('k')||''; s=u.searchParams.get('s')||''; }catch(e){}
+    if(!id||!k){ $('ov-msg').textContent='このQRコードはチケットではありません'; return; }
+    scan.busy=true; if(navigator.vibrate) navigator.vibrate(80);
+    $('ov-msg').textContent='確認しています…';
+    checkin(id,k,s,false,true);
+  }
+  function checkin(id,k,s,undo,fromScan){
+    return call(API.checkin(pass,id,k,s,!!undo)).then(function(d){ showResult(d,id,k,s,fromScan); })
+      .catch(function(){ $('ov-msg').textContent='通信に失敗しました。もう一度お試しください。'; scan.busy=false; });
+  }
+  function manualCheckin(r){ camOff(); $('ov').classList.remove('hidden'); $('ov-cam').classList.add('hidden'); $('ov-result').innerHTML=''; $('ov-msg').textContent='確認しています…'; checkin(r.id,'','',false,false); }
+  function showResult(d,id,k,s,fromScan){
+    $('ov-cam').classList.add('hidden'); $('ov-msg').textContent='';
+    var box=$('ov-result'); box.innerHTML='';
+    var tone='ok', head='入場OK', sub='';
+    if(d.result==='invalid'){ tone='bad'; head='無効なチケット'; sub=d.message||''; }
+    else if(d.result==='cancel'){ tone='bad'; head='キャンセル済みの予約'; sub=d.name+' 様（'+d.id+'）'; }
+    else if(d.result==='undone'){ tone='info'; head='入場を取り消しました'; }
+    else if(d.result==='already'){ tone='warn'; head='すでに入場済みです'; sub='同じチケットがもう一度使われました。スクリーンショットの使い回しでないか、予約者に確認してください。'; }
+    else if(!d.paid && d.method==='振込'){ tone='pay'; head='入場OK・振込がまだ確認できていません'; sub='振込済みと言われたら、そのまま入場してもらい後で通帳を確認。未払いなら'+yen(d.total)+'を受け取って「入金済にする」を押してください。'; }
+    else if(!d.paid){ tone='pay'; head='入場OK・代金 '+yen(d.total)+' を受け取ってください'; sub='受け取ったら「入金済にする」を押してください（ご予約全体の金額です）。'; }
+    var rb=el('div','ovr '+tone); rb.appendChild(el('div','h',head)); if(sub) rb.appendChild(el('div','s',sub)); box.appendChild(rb);
+    (d.seats||[]).forEach(function(x){ var li=el('div','ovseat'+(x.target?'':' other'));
+      li.appendChild(el('b','',x.label)); var ty=(x.type||'')+(x.guest?'・'+x.guest+' 様':''); if(ty) li.appendChild(el('span','',ty));
+      li.appendChild(el('span','tag',x.entered?'入場 '+x.entered+(x.already?'（以前）':''):(x.target?'':'まだ入場していません')));
+      box.appendChild(li); });
+    if(d.id && d.result!=='invalid') box.appendChild(el('div','ovwho',d.name+' 様　予約番号 '+d.id+(d.total?'　合計 '+yen(d.total):'')));
+    var row=el('div','row2');
+    if((d.result==='ok'||d.result==='already') && !d.paid && d.total>0){ var pb=el('button','btn primary','代金を受け取った（入金済にする）'); pb.type='button';
+      pb.addEventListener('click',function(){ pb.disabled=true; call(API.paid(pass,d.id,true)).then(function(){ toast('入金済にしました'); pb.textContent='入金済にしました'; }).catch(function(){ pb.disabled=false; }); });
+      row.appendChild(pb); }
+    if(d.result==='ok'||d.result==='already'){ var ub=el('button','btn sm','入場を取り消す'); ub.type='button';
+      ub.addEventListener('click',function(){ ub.disabled=true; checkin(d.id,k,s,true,fromScan); }); row.appendChild(ub); }
+    if(fromScan){ var nb=el('button','btn primary','次を読み取る'); nb.type='button'; nb.addEventListener('click',camOn); row.appendChild(nb); }
+    var cb=el('button','btn','閉じる'); cb.type='button'; cb.addEventListener('click',closeOv); row.appendChild(cb);
+    box.appendChild(row);
+  }
+
   function tab(t){ $('p-map').classList.toggle('hidden',t!=='map'); $('p-res').classList.toggle('hidden',t!=='res');
     $('tab-map').classList.toggle('on',t==='map'); $('tab-res').classList.toggle('on',t==='res'); }
   function center(){ var w=$('mapwrap'); w.scrollLeft=(w.scrollWidth-w.clientWidth)/2; }
@@ -315,6 +417,8 @@
       toast(r.sent+'件に送りました'+(r.failed?'（失敗'+r.failed+'件）':'')+(r.skipped?'。送信上限のため'+r.skipped+'件は明日もう一度送ってください':'')); return load(); })
       .catch(function(){}).then(function(){ b.disabled=false; }); });
   $('login').addEventListener('click',login);
+  $('scanbtn').addEventListener('click',openScan);
+  $('ov-close').addEventListener('click',closeOv);
   $('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
   $('reload').addEventListener('click',function(){ load().then(function(){toast('更新しました');}).catch(function(){}); });
   $('tab-map').addEventListener('click',function(){tab('map');});
