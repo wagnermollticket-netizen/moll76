@@ -69,17 +69,21 @@
     if(d.status!=='予約済') return ['s-off','このご予約はキャンセルされています',''];
     if(d.total===0) return ['s-ok','お支払いは不要です','このままご入場いただけます'];
     if(d.paid) return ['s-ok','お支払い済み','このままご入場いただけます'];
-    if(d.method==='振込') return ['s-warn','お振込みの確認待ちです',(d.due?'期限：'+d.due+'まで。':'')+'確認に数日かかることがあります。確認できるとこの表示が「お支払い済み」に変わります。'];
-    return ['s-info','当日、受付で'+yen(d.total)+'をお支払いください', only?'（ご予約全体の金額です）':''];
+    if(d.method==='振込') return ['s-warn','お振込みの確認待ちです',(d.due?'期限：'+d.due+'まで。':'')+'確認に数日かかることがあります。確認できると、この画面に入場用のQRコードが表示されます（入金確認メールでもお知らせします）。'];
+    return ['s-info','当日、受付で'+yen(d.total)+'をお支払いください', '受付でお名前（予約番号）をお伝えください。'+(only?'（金額はご予約全体のものです）':'')];
   }
+
+  // QRコードはお支払いが済んだ予約（または無料）だけに出す
+  function canEnter(d){ return d.status==='予約済' && (d.qr!=null ? !!d.qr : (d.paid || d.total===0)); }
 
   function render(d){
     app.innerHTML='';
+    var ok=canEnter(d);
     document.title='チケット '+d.id+'｜'+(d.title||'定期演奏会');
     var h=el('div','head'); h.appendChild(el('div','t',d.title)); h.appendChild(el('div','d',d.date)); h.appendChild(el('div','v',d.venue)); app.appendChild(h);
     var b=el('div','body');
     var st=status(d), s=el('div','status '+st[0]); s.appendChild(el('b','',st[1])); if(st[2]) s.appendChild(el('span','',st[2])); b.appendChild(s);
-    if(d.status==='予約済' && window.qrcode){
+    if(ok && window.qrcode){
       try{ var qr=qrcode(0,'M'); qr.addData(only? base()+'&s='+only : base()); qr.make();
         var qd=el('div','qr'); qd.innerHTML=qr.createSvgTag(6,2);
         qd.appendChild(el('div','c','受付でこのQRコードを見せてください'+(only?'（この席のみ）':(d.seats.length>1?'（全'+d.seats.length+'席まとめて）':''))));
@@ -93,7 +97,7 @@
       var rn=el('div','rn',String(x.row)); rn.appendChild(el('small','','列 ')); rn.appendChild(document.createTextNode(String(x.num))); rn.appendChild(el('small','','番')); p.appendChild(rn);
       var ty=(x.type||'')+(x.guest?'・'+x.guest+' 様':''); if(ty) p.appendChild(el('div','ty',ty));
       c.appendChild(p);
-      if(d.status==='予約済' && d.seats.length>1 && !only){
+      if(ok && d.seats.length>1 && !only){
         var lb=x.row+'列'+x.num+'番', btn=el('button','','この席を送る'); btn.type='button';
         btn.addEventListener('click',function(){ share(base()+'&s='+x.row+'-'+x.num, lb); });
         c.appendChild(btn);
@@ -105,7 +109,8 @@
     b.appendChild(el('div','who',d.name+' 様のご予約'+(only?'（全'+d.seats.length+'席のうち1席）':'（'+d.seats.length+'席）')));
     if(only && d.seats.length>1){ var a=el('a','all','ご予約のすべての席を見る'); a.href=base(); b.appendChild(a); }
     var n=el('div','note');
-    n.appendChild(document.createTextNode('当日は受付でこの画面を見せてください。'+(d.seats.length>1&&!only?'ご家族が別々に来場される場合は「この席を送る」で1席ずつ送れます。':'')));
+    n.appendChild(document.createTextNode(ok ? '当日は受付でこの画面のQRコードを見せてください。'+(d.seats.length>1&&!only?'ご家族が別々に来場される場合は「この席を送る」で1席ずつ送れます。':'')
+      : 'QRコードはお支払いの確認後に表示されます。それまでは受付でお名前（予約番号）をお伝えください。'));
     n.appendChild(el('br')); n.appendChild(document.createTextNode('このリンクを知っている人は誰でもこの画面を見られます。むやみに公開しないでください。'));
     if(d.contact){ n.appendChild(el('br')); n.appendChild(document.createTextNode('お問い合わせ：'+d.contact)); }
     b.appendChild(n);
