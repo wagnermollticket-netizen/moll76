@@ -96,6 +96,26 @@
   .ovseat.other{opacity:.45}
   .ovseat .tag{margin-left:auto;font-size:12px;color:var(--sub)}
   .ovwho{font-size:13px;color:var(--sub);margin-top:8px}
+  #printlist{display:none}
+  @media print{
+    @page{size:A4;margin:12mm}
+    html,body{background:#fff!important}
+    body>*:not(#printlist){display:none!important}
+    #printlist{display:block!important;color:#000;font-size:10.5pt}
+    #printlist h2{font-size:14pt;margin:0 0 2px}
+    #printlist .sub{font-size:9pt;margin-bottom:8px}
+    #printlist h3{font-size:11pt;margin:14px 0 4px}
+    #printlist table{width:100%;border-collapse:collapse}
+    #printlist thead{display:table-header-group}
+    #printlist tr{break-inside:avoid}
+    #printlist th,#printlist td{border:1px solid #888;padding:4px 5px;text-align:left;vertical-align:top}
+    #printlist th{background:#eee;font-size:9pt}
+    #printlist td.ck{width:7mm;text-align:center;font-size:13pt}
+    #printlist td.nm{font-weight:700;width:30mm}
+    #printlist td.pay{width:30mm}
+    #printlist td.pay b{font-size:11pt}
+    #printlist .small{font-size:8.5pt}
+  }
 </style>
 </head>
 <body>
@@ -103,8 +123,10 @@
   <span class="tag">管理者</span>
   <h1 id="title">座席予約 管理</h1>
   <button type="button" id="scanbtn" class="hidden">QRで受付</button>
+  <button type="button" id="printbtn" class="hidden">受付リスト印刷</button>
   <button type="button" id="reload" class="hidden">更新</button>
 </header>
+<div id="printlist"></div>
 <main>
   <section id="v-login" class="card login">
     <label class="f" for="pw">管理者パスワード</label>
@@ -196,7 +218,7 @@
   function load(){
     return call(API.load(pass)).then(function(d){
       D=d; $('title').textContent=(d.title||'座席予約')+' 管理';
-      $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden'); $('reload').classList.remove('hidden'); $('scanbtn').classList.remove('hidden');
+      $('v-login').classList.add('hidden'); $('v-app').classList.remove('hidden'); $('reload').classList.remove('hidden'); $('scanbtn').classList.remove('hidden'); $('printbtn').classList.remove('hidden');
       tiles(); legend(); render(); resList(); if(cur) select(cur[0],cur[1]);
     });
   }
@@ -418,6 +440,53 @@
       .catch(function(){}).then(function(){ b.disabled=false; }); });
   $('login').addEventListener('click',login);
   $('scanbtn').addEventListener('click',openScan);
+
+  // 当日受付用の名簿（名前順）を印刷する。オンライン予約＋座席シートに手入力された予約。
+  function printList(){
+    if(!D) return;
+    var cmp=function(a,b){ return String(a).localeCompare(String(b),'ja'); };
+    var box=$('printlist'); box.innerHTML='';
+    var now=new Date(), stamp=(now.getMonth()+1)+'/'+now.getDate()+' '+now.getHours()+':'+('0'+now.getMinutes()).slice(-2);
+    var act=D.reservations.filter(function(r){return r.status==='予約済';}).sort(function(a,b){return cmp(a.name,b.name);});
+    box.appendChild(el('h2','',(D.title||'')+' 受付リスト'));
+    box.appendChild(el('div','sub',(D.date||'')+'　印刷 '+stamp+'　オンライン予約 '+act.length+'件　※印刷後の入金・予約は反映されていません'));
+    function table(head){ var t=el('table'), th=el('thead'), tr=el('tr'); head.forEach(function(h){tr.appendChild(el('th','',h));}); th.appendChild(tr); t.appendChild(th); var tb=el('tbody'); t.appendChild(tb); box.appendChild(t); return tb; }
+    box.appendChild(el('h3','','オンライン予約（名前順）'));
+    var tb=table(['✓','お名前','予約番号','座席','お支払い','メモ']);
+    act.forEach(function(r){
+      var tr=el('tr');
+      tr.appendChild(el('td','ck',r.seatCount&&r.entered>=r.seatCount?'済':'□'));
+      tr.appendChild(el('td','nm',r.name));
+      tr.appendChild(el('td','small',r.id));
+      tr.appendChild(el('td','',r.seats));
+      var pay=el('td','pay');
+      if(r.total===0) pay.textContent='支払い不要';
+      else if(r.paid==='済') pay.textContent='入金済';
+      else { var b=el('b','','受付で '+yen(r.total)); pay.appendChild(b); pay.appendChild(el('div','small',r.method==='振込'?'（振込未確認）':'（当日現金）')); }
+      tr.appendChild(pay);
+      tr.appendChild(el('td','small',[r.member?'紹介 '+r.member:'',r.note].filter(Boolean).join(' / ')));
+      tb.appendChild(tr);
+    });
+    // 座席シートに直接入力された予約（予約番号なし）を名前ごとにまとめる
+    var by={};
+    D.seats.forEach(function(a){ if(a[5]||!a[4]) return; (by[a[4]]=by[a[4]]||[]).push(a); });
+    var names=Object.keys(by).sort(cmp);
+    if(names.length){
+      box.appendChild(el('h3','','座席シートに手入力された予約（名前順）'));
+      var tb2=table(['✓','お名前','座席','券種']);
+      names.forEach(function(n){
+        var list=by[n], tr=el('tr');
+        tr.appendChild(el('td','ck','□'));
+        tr.appendChild(el('td','nm',n));
+        tr.appendChild(el('td','',list.map(function(a){return a[0]+'列'+a[1]+'番';}).join('、')+'（'+list.length+'席）'));
+        var kinds={}; list.forEach(function(a){ if(a[3]) kinds[a[3]]=(kinds[a[3]]||0)+1; });
+        tr.appendChild(el('td','small',Object.keys(kinds).map(function(k){return k+'×'+kinds[k];}).join(' ')));
+        tb2.appendChild(tr);
+      });
+    }
+    window.print();
+  }
+  $('printbtn').addEventListener('click',function(){ load().then(printList).catch(function(){ printList(); }); });
   $('ov-close').addEventListener('click',closeOv);
   $('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
   $('reload').addEventListener('click',function(){ load().then(function(){toast('更新しました');}).catch(function(){}); });
